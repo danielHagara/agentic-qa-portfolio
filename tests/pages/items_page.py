@@ -1,6 +1,13 @@
-from playwright.sync_api import Page
+from typing import Self
+from urllib.parse import urlencode
+
+from playwright.sync_api import Locator, Page
 
 from pages.base_page import BasePage
+
+
+# Column order of the Items table.
+NAME_COLUMN, CATEGORY_COLUMN, PRICE_COLUMN = 0, 1, 2
 
 
 class ItemsPage(BasePage):
@@ -9,6 +16,7 @@ class ItemsPage(BasePage):
     def __init__(self, page: Page) -> None:
         super().__init__(page)
         self.heading = page.get_by_role("heading", name="Items")
+        self.account_nav = page.get_by_role("navigation", name="Account")
         self.search_input = page.get_by_label("Search")
         self.category_select = page.get_by_label("Category")
         self.min_price_input = page.get_by_label("Min price")
@@ -38,8 +46,38 @@ class ItemsPage(BasePage):
         self.max_price_input.fill(max_price)
         self.apply_button.click()
 
+    def open_with_filters(self, **params: str) -> Self:
+        """Open a filtered view straight from the URL. Needed for values the
+        number inputs won't accept (negative numbers, non-numeric text)."""
+        self.page.goto(f"{self.path}?{urlencode(params)}")
+        return self
+
+    def is_field_range_underflow(self, field: Locator) -> bool:
+        """Whether the browser's own validation flags `field` as below its
+        `min` attribute. This reads the validity state, not the tooltip text,
+        which differs between browsers and languages."""
+        return field.evaluate("el => el.validity.rangeUnderflow")
+
+    def result_row(self, name: str) -> Locator:
+        """The data row whose Name cell is exactly `name`."""
+        return self.result_rows.filter(
+            has=self.page.get_by_role("cell", name=name, exact=True)
+        )
+
+    # The helpers below read the rows once (`.all()` doesn't retry).
+    # Specs should first wait on an auto-retrying `expect`, such as the
+    # result count, before calling them.
+    def _column(self, index: int) -> list[str]:
+        return [row.get_by_role("cell").nth(index).inner_text() for row in self.result_rows.all()]
+
     def result_names(self) -> list[str]:
-        return [row.get_by_role("cell").first.inner_text() for row in self.result_rows.all()]
+        return self._column(NAME_COLUMN)
+
+    def result_categories(self) -> list[str]:
+        return self._column(CATEGORY_COLUMN)
+
+    def result_prices(self) -> list[float]:
+        return [float(price.removeprefix("$")) for price in self._column(PRICE_COLUMN)]
 
     def logout(self) -> None:
         self.logout_button.click()
