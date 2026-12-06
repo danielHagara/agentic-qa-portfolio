@@ -5,8 +5,7 @@ from playwright.sync_api import Page
 
 from pages.items_page import ItemsPage
 from pages.login_page import LoginPage
-
-STANDARD_USER = ("standard_user", "secret123")
+from test_data import STANDARD_USER
 
 
 @pytest.fixture(scope="session")

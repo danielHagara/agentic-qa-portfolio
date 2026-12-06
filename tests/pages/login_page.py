@@ -1,4 +1,4 @@
-from playwright.sync_api import Page
+from playwright.sync_api import Page, Response
 
 from pages.base_page import BasePage
 
@@ -18,3 +18,12 @@ class LoginPage(BasePage):
         self.username_input.fill(username)
         self.password_input.fill(password)
         self.submit_button.click()
+
+    def login_and_capture_response(self, username: str, password: str) -> Response:
+        """Submit the form and return the `POST /login` response, so specs can
+        check the HTTP status of a rejected login."""
+        with self.page.expect_response(
+            lambda r: r.request.method == "POST" and r.url.endswith("/login")
+        ) as response_info:
+            self.login(username, password)
+        return response_info.value
