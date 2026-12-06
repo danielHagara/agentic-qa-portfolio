@@ -1,0 +1,28 @@
+services:
+  web:
+    build: ./app
+    ports:
+      - "8000:8000"
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-change-me}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  tests:
+    build: ./tests
+    profiles: ["test"]          # `docker compose up` starts only the app
+    environment:
+      BASE_URL: http://web:8000
+      HOME: /tmp                # writable home when running as a non-root host user
+    user: "${UID:-1000}:${GID:-1000}"   # files in test-results/ stay owned by you
+    ipc: host                   # recommended for Chromium in Docker
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - ./tests:/tests          # edit tests without rebuilding the image
+    command: ["pytest"]

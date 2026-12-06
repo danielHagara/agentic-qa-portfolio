@@ -1,0 +1,4 @@
+# playwright must match the base image tag in tests/Dockerfile (v1.65.3)
+playwright==1.65.3
+pytest==9.2.0
+pytest-playwright==0.10.0

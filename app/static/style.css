@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f5f6f8; color: #1d2330; }
+.site-header { display: flex; justify-content: space-between; align-items: center;
+  padding: 0.75rem 1.5rem; background: #1d2330; color: #fff; }
+.site-header nav { display: flex; gap: 1rem; align-items: center; }
+.brand { font-weight: 700; }
+main { padding: 2rem 1.5rem; }
+.card { background: #fff; border-radius: 8px; padding: 1.5rem; max-width: 900px; margin: 0 auto;
+  box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.card.narrow { max-width: 360px; }
+label { display: block; font-weight: 600; margin: 0.75rem 0 0.25rem; }
+input, select { width: 100%; padding: 0.5rem; border: 1px solid #c4c9d4; border-radius: 4px; font: inherit; }
+button { margin-top: 1rem; padding: 0.5rem 1rem; border: 0; border-radius: 4px;
+  background: #2f6fed; color: #fff; font: inherit; cursor: pointer; }
+.inline { display: inline; }
+.inline button { margin: 0; background: #444c5e; }
+.filters { display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr; gap: 0.75rem; align-items: end; }
+.filters .actions { grid-column: 1 / -1; display: flex; gap: 1rem; align-items: center; }
+.filters .actions button { margin: 0; }
+.error { background: #fdecec; color: #a11; padding: 0.5rem 0.75rem; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #e3e6ec; }
