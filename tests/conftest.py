@@ -24,3 +24,12 @@ def items_page(login_page: LoginPage) -> ItemsPage:
     """An items page already authenticated as the standard user."""
     login_page.login(*STANDARD_USER)
     return ItemsPage(login_page.page)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Copy each known_bug ID into the JUnit report so CI can check the failure reason."""
+    for item in items:
+        for mark in item.iter_markers("known_bug"):
+            if len(mark.args) != 1 or mark.kwargs:
+                raise pytest.UsageError(f"{item.nodeid}: use known_bug('BUG-NNN') with one ID")
+            item.user_properties.append(("known_bug", mark.args[0]))

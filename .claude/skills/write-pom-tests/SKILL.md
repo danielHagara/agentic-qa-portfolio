@@ -32,6 +32,7 @@ description: Implement Page Objects and pytest-playwright specs for approved tes
   - Status codes use `http.HTTPStatus`.
 - Test each boundary just below, at, and just above, in one parametrized test.
 - **Known or suspected defects:** assert the correct behaviour and pass a message that names the defect (`expect(locator, BUG_001)`), then let the test fail. Never use `xfail` or `skip`, looser matchers, longer timeouts, or changed expected values to make it pass.
+- **Documented defects** (an entry in `docs/SEEDED_BUGS.md`): also add `@pytest.mark.known_bug(BUG_00N_ID)`, on the failing `pytest.param` only (`marks=`), with the ID constant from `tests/test_data.py`. The marker only moves the test from CI's gate to its known-bug check, which requires the failure message to name that ID. A suspected defect that isn't documented yet gets no marker, so it fails the gate until it is triaged.
 
 ## Verify
 1. Run the full suite: `docker compose run --rm tests`.
