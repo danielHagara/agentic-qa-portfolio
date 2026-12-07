@@ -16,6 +16,7 @@ WRONG_PASSWORD = "wrong-password"
 
 # Catalog facts
 TOTAL_ITEMS = 20
+BOOKS_CATEGORY = "Books"
 BOOKS_COUNT = 4
 
 # Price boundary: exactly one item sits at $50.00.
