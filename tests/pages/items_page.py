@@ -17,6 +17,7 @@ class ItemsPage(BasePage):
         super().__init__(page)
         self.heading = page.get_by_role("heading", name="Items")
         self.account_nav = page.get_by_role("navigation", name="Account")
+        self.filter_form = page.get_by_role("search", name="Filter items")
         self.search_input = page.get_by_label("Search")
         self.category_select = page.get_by_label("Category")
         self.min_price_input = page.get_by_label("Min price")
@@ -52,11 +53,14 @@ class ItemsPage(BasePage):
         self.page.goto(f"{self.path}?{urlencode(params)}")
         return self
 
-    def is_field_range_underflow(self, field: Locator) -> bool:
-        """Whether the browser's own validation flags `field` as below its
-        `min` attribute. This reads the validity state, not the tooltip text,
-        which differs between browsers and languages."""
-        return field.evaluate("el => el.validity.rangeUnderflow")
+    def is_submit_blocked_by_browser(self) -> bool:
+        """Whether the browser's own validation would stop the filter form
+        from submitting: validation is on (no `novalidate`) and a field is
+        invalid. Reads the state directly, so it is correct the moment it's
+        called, unlike checks on the URL or page content, which describe the
+        page before a submit just as well as after a blocked one. Doesn't read
+        the tooltip text, which differs between browsers and languages."""
+        return self.filter_form.evaluate("form => !form.noValidate && !form.checkValidity()")
 
     def result_row(self, name: str) -> Locator:
         """The data row whose Name cell is exactly `name`."""

@@ -1,14 +1,41 @@
-# Test Plan — Milestone 2 (Login & Item Filters)
+# Test Plan
 
-This plan is based on exploring the live app (`docker compose up -d web`) with
-the Playwright MCP browser, using accessibility snapshots. Each case below was
-seen in the browser first. The specs then check the **specified** behaviour,
-which is not always what the app currently does
-(see [SEEDED_BUGS.md](SEEDED_BUGS.md)).
+A living plan for the whole suite, organised by feature. Each feature's cases
+come from exploring the live app (`docker compose up -d web`) with the
+Playwright MCP browser, using accessibility snapshots. Each case was seen in the
+browser first. The specs then check the **specified** behaviour, which is not
+always what the app currently does (see [SEEDED_BUGS.md](SEEDED_BUGS.md)).
 
-## 1. What we saw in the live app
+| Feature | IDs | Spec | Marker | Added in |
+|---|---|---|---|---|
+| [Login](#login) | `L-` | `tests/e2e/test_login.py` | `login` | Milestone 2 |
+| [Item filters](#item-filters) | `F-` | `tests/e2e/test_item_filters.py` | `filters` | Milestone 2 |
 
-### Login (`/login`)
+## How to run
+```bash
+docker compose run --rm tests                      # whole suite
+docker compose run --rm tests pytest -m filters    # one feature, by marker
+```
+
+## Conventions
+- **Via** column: **UI** means the test fills inputs and clicks buttons the
+  way a user does (`filter()`, `login()`). **URL** means the test opens a URL
+  directly. It's used only for input the UI can't produce, or when the URL
+  behaviour itself is what's being tested. Every test starts by opening a page
+  (`/login` via the fixture). The column describes the step under test.
+- **Case IDs** use one prefix per feature and are never reused. A case that is
+  removed stays in its feature's table, marked *retired*, so an ID in a test
+  comment (`# F-11`) always points to the right row. Changing or retiring a
+  case needs approval.
+- **Expected failures** check the correct behaviour. They are not marked
+  `xfail` and must not be weakened. Each failure message names the defect.
+- **Test data:** constants live in `tests/test_data.py`, not in `conftest.py`.
+- **Console:** across all flows, the only console errors seen are the expected
+  4xx responses and a harmless `/favicon.ico` 404.
+
+## Login
+
+### Observations (`/login`)
 | Case | Seen in the browser |
 |---|---|
 | `/` while logged out | Redirects to `/login` |
@@ -18,7 +45,34 @@ which is not always what the app currently does
 | `standard_user` / `secret123` | Goes to `/items`. The "Account" navigation shows "Signed in as standard_user" and a **Log out** button |
 | Log out, then open `/items?category=Books` | Redirects to `/login` (the session is cleared) |
 
-### Item filters (`/items`, 20 items unfiltered)
+### Test cases
+| ID | Test | Via | Expected |
+|---|---|---|---|
+| L-01 | Standard user logs in | UI | Goes to `/items`; Account nav shows "Signed in as standard_user" |
+| L-02 | Wrong password | UI | **401**; alert text; username kept; password empty |
+| L-03 | Unknown user | UI | **401**; *same* message as L-02 (doesn't reveal which usernames exist) |
+| L-04 | Locked account | UI | **403**; "This account is locked." |
+| L-05..07 | Missing fields (both / username only / password only) | UI | **400**; "Username and password are required." |
+| L-08 | Logout ends the session | UI, then URL | Clicks **Log out** → `/login`; opening `/items` again redirects to `/login` |
+| L-09 | Logged-in user opens `/login` | URL | Redirects to `/items` |
+
+Retired IDs: none.
+
+### Why some tests use the URL
+| Test | Why the UI can't do it |
+|---|---|
+| L-08 (second step), L-09, smoke redirect test | The redirect on opening a URL directly is what's being tested |
+
+### Expected failures
+None.
+
+### Decisions
+- The login error tests check HTTP status codes. The status is read from the
+  `POST /login` response, captured with `page.expect_response`.
+
+## Item filters
+
+### Observations (`/items`, 20 items unfiltered)
 | Case | Seen in the browser |
 |---|---|
 | Max = 49.99 / **50** / 50.01 | 11 / **11** / 12 items. **BUG-001: at 50, *Learning Docker* ($50.00) is missing** |
@@ -33,32 +87,9 @@ which is not always what the app currently does
 | Clear filters | Back to `/items`, 20 items |
 
 Accessibility notes: data rows have no accessible name. Rows are found by
-filtering the `Items` table for rows that contain `cell`s. The only console
-errors are the expected 4xx responses and a harmless `/favicon.ico` 404.
+filtering the `Items` table for rows that contain `cell`s.
 
-## 2. Test cases
-
-**Via** column: **UI** means the test fills inputs and clicks buttons the way a
-user does (`filter()`, `login()`). **URL** means the test opens a URL
-directly. It's used only for input the UI can't produce, or when the URL
-behaviour itself is what's being tested. Every test starts by opening a page
-(`/login` via the fixture). The column describes the step under test.
-
-### `tests/e2e/test_login.py` (marker `login`)
-| ID | Test | Via | Expected |
-|---|---|---|---|
-| L-01 | Standard user logs in | UI | Goes to `/items`; Account nav shows "Signed in as standard_user" |
-| L-02 | Wrong password | UI | **401**; alert text; username kept; password empty |
-| L-03 | Unknown user | UI | **401**; *same* message as L-02 (doesn't reveal which usernames exist) |
-| L-04 | Locked account | UI | **403**; "This account is locked." |
-| L-05..07 | Missing fields (both / username only / password only) | UI | **400**; "Username and password are required." |
-| L-08 | Logout ends the session | UI, then URL | Clicks **Log out** → `/login`; opening `/items` again redirects to `/login` |
-| L-09 | Logged-in user opens `/login` | URL | Redirects to `/items` |
-
-The HTTP status is read from the `POST /login` response, captured with
-`page.expect_response`.
-
-### `tests/e2e/test_item_filters.py` (marker `filters`)
+### Test cases
 | ID | Test | Via | Expected |
 |---|---|---|---|
 | F-01 | Search ignores case and surrounding spaces (`"  TESTER "`) | UI | 1 item: *The Pragmatic Tester* |
@@ -72,7 +103,9 @@ The HTTP status is read from the `POST /login` response, captured with
 | F-10..12 | **Max price** 49.99 / **50** / 50.01 | UI | 11 / **12** / 12 items; *Learning Docker* hidden / **shown** / shown; every price ≤ max |
 | F-13..15 | **Min price** 49.99 / 50 / 50.01 | UI | 9 / 9 / 8 items; *Learning Docker* shown / shown / hidden; every price ≥ min |
 | F-16 | **Min = Max = 50** | UI | Exactly `["Learning Docker"]` |
-| F-17 | Negative min price, **browser-side check** | UI | Input invalid (`rangeUnderflow`); form not submitted (URL stays `/items`); no server alert; 20 items |
+| F-17 | Negative min price, **browser-side check** | UI | Browser blocks the submit (validation on, form invalid: `!form.noValidate && !form.checkValidity()`); URL stays `/items`; no server alert; 20 items |
+
+Retired IDs: none.
 
 ### Why some tests use the URL
 | Test | Why the UI can't do it |
@@ -80,42 +113,40 @@ The HTTP status is read from the `POST /login` response, captured with
 | F-06 `min_price=-5` | `min="0"` makes the browser refuse to submit (see F-17), so the server check can only be reached by URL |
 | F-07 `max_price=abc` | A number input won't accept letters |
 | F-09 `category=Toys` | The dropdown has no such option |
-| L-08 (second step), L-09, smoke redirect test | The redirect on opening a URL directly is what's being tested |
 
 ### Negative prices: two validation layers
 | Layer | Triggered by | What the user sees | Test |
 |---|---|---|---|
-| Browser (HTML `min="0"`) | Typing −5 in the form | Native tooltip "Value must be greater than or equal to 0." (wording depends on the browser and language); nothing is submitted | **F-17** checks `validity.rangeUnderflow`, not the tooltip text |
+| Browser (HTML `min="0"`) | Typing −5 in the form | Native tooltip "Value must be greater than or equal to 0." (wording depends on the browser and language); nothing is submitted | **F-17** checks that the browser blocks the submit (`novalidate` absent, `checkValidity()` false), not the tooltip text |
 | Server (`_parse_price`) | A hand-edited URL or a direct request | `role="alert"` "Prices must be non-negative numbers." | **F-06** |
 
 Both layers are needed. The browser check gives users quick feedback. The
 server check protects the app when the form is skipped. If someone deleted
-`min="0"` from the template, F-17 would fail.
+`min="0"` from the template, or added `novalidate` to the form, F-17 would fail.
+F-17 checks the blocking condition first, because the URL, alert and count
+checks look the same before a submit as after a blocked one.
 
-### Expected failures (honest)
+### Expected failures
 **F-11** (max = 50) and **F-16** (min = max = 50) **fail against the current
 app** because of BUG-001. Their assertions describe the correct, inclusive
-behaviour. They are not marked `xfail` and must not be weakened. Each
-failure message points to `docs/SEEDED_BUGS.md`.
+behaviour. Each failure message points to `docs/SEEDED_BUGS.md`.
 
-## 3. Files
-| File | Change |
+### Decisions
+- The unknown-category fallback was checked in the browser before its test
+  (F-09) was added.
+
+## Files
+One table for the whole suite. Update rows in place when a feature adds to a file.
+
+| File | Contains |
 |---|---|
-| `tests/test_data.py` | **New.** Credentials (`STANDARD_USER`, `LOCKED_USER`, …) and catalog facts used by the specs |
-| `tests/conftest.py` | Imports `STANDARD_USER` from `test_data` |
-| `tests/pages/items_page.py` | Adds `account_nav`, `open_with_filters()`, `is_field_range_underflow()`, `result_row()`, `result_prices()`, `result_categories()` |
-| `tests/pages/login_page.py` | Adds `login_and_capture_response()` (wraps `page.expect_response`; no assertions) |
-| `tests/e2e/test_login.py` | **New.** L-01..L-09 |
-| `tests/e2e/test_item_filters.py` | **New.** F-01..F-17 |
-| `tests/pytest.ini` | Adds `login`, `filters` markers |
+| `tests/test_data.py` | Credentials (`STANDARD_USER`, `LOCKED_USER`, …) and catalog facts used by the specs |
+| `tests/conftest.py` | Fixtures: `base_url`, `login_page`, `items_page` (imports `STANDARD_USER` from `test_data`) |
+| `tests/pages/base_page.py` | `BasePage`: `path`, `open()`, `url_pattern()` (derived from each page's `path`, for `to_have_url` checks) |
+| `tests/pages/login_page.py` | Login form locators, `login()`, `login_and_capture_response()` (wraps `page.expect_response`; no assertions) |
+| `tests/pages/items_page.py` | Filter form and results locators (incl. `account_nav`, `filter_form`), `filter()`, `open_with_filters()`, `is_submit_blocked_by_browser()`, `result_row()`, `result_names()`, `result_prices()`, `result_categories()`, `logout()` |
+| `tests/e2e/test_smoke.py` | Smoke checks (marker `smoke`) |
+| `tests/e2e/test_login.py` | L-01..L-09 |
+| `tests/e2e/test_item_filters.py` | F-01..F-17 |
+| `tests/pytest.ini` | Markers: `smoke`, `login`, `filters` |
 | `.gitignore` | Ignores `.playwright-mcp/` (MCP snapshot/log output) |
-
-## 4. Decisions
-1. Test constants live in `tests/test_data.py`, not in `conftest.py`.
-2. The login error tests check HTTP status codes through `page.expect_response`.
-3. The unknown-category fallback was checked in the browser before its test (F-09) was added.
-
-## 5. How to run
-```bash
-docker compose run --rm tests
-```

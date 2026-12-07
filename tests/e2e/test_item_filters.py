@@ -5,13 +5,12 @@ BUG-001 (docs/SEEDED_BUGS.md). Their assertions describe the correct,
 inclusive behaviour. Do not weaken them or mark them xfail.
 """
 
-import re
-
 import pytest
 from playwright.sync_api import expect
 
 from pages.items_page import ItemsPage
 from test_data import (
+    BOOKS_CATEGORY,
     BOOKS_COUNT,
     BOUNDARY_ITEM,
     BOUNDARY_PRICE,
@@ -48,10 +47,10 @@ def test_search_ignores_case_and_surrounding_whitespace(items_page: ItemsPage) -
 
 
 def test_category_filter_shows_only_that_category(items_page: ItemsPage) -> None:  # F-02
-    items_page.filter(category="Books")
+    items_page.filter(category=BOOKS_CATEGORY)
 
     expect(items_page.result_count).to_have_text(count_text(BOOKS_COUNT))
-    assert set(items_page.result_categories()) == {"Books"}
+    assert set(items_page.result_categories()) == {BOOKS_CATEGORY}
 
 
 def test_search_and_category_combine_and_persist(items_page: ItemsPage) -> None:  # F-03
@@ -71,12 +70,12 @@ def test_search_and_category_combine_and_persist(items_page: ItemsPage) -> None:
 
 
 def test_clear_filters_resets_the_view(items_page: ItemsPage) -> None:  # F-04
-    items_page.filter(category="Books")
+    items_page.filter(category=BOOKS_CATEGORY)
     expect(items_page.result_count).to_have_text(count_text(BOOKS_COUNT))
 
     items_page.clear_link.click()
 
-    expect(items_page.page).to_have_url(re.compile(r"/items$"))
+    expect(items_page.page).to_have_url(ItemsPage.url_pattern())
     expect(items_page.result_count).to_have_text(count_text(TOTAL_ITEMS))
     expect(items_page.category_select).to_have_value("")
 
@@ -107,11 +106,13 @@ def test_invalid_price_shows_error(items_page: ItemsPage, params: dict[str, str]
 
 def test_browser_blocks_negative_min_price(items_page: ItemsPage) -> None:  # F-17
     """The UI layer: `min="0"` makes the browser refuse to submit the form.
-    F-06 covers the server check that catches the same value sent by URL."""
+    F-06 covers the server check that catches the same value sent by URL.
+    The first assertion is the real proof: the checks after it look the same
+    before a submit as after a blocked one."""
     items_page.filter(min_price=NEGATIVE_PRICE)
 
-    assert items_page.is_field_range_underflow(items_page.min_price_input)
-    expect(items_page.page).to_have_url(re.compile(r"/items$"))
+    assert items_page.is_submit_blocked_by_browser()
+    expect(items_page.page).to_have_url(ItemsPage.url_pattern())
     expect(items_page.error_message).to_be_hidden()
     expect(items_page.result_count).to_have_text(count_text(TOTAL_ITEMS))
 
