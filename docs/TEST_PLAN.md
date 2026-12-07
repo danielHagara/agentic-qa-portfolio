@@ -15,6 +15,7 @@ always what the app currently does (see [SEEDED_BUGS.md](SEEDED_BUGS.md)).
 ```bash
 docker compose run --rm tests                      # whole suite
 docker compose run --rm tests pytest -m filters    # one feature, by marker
+docker compose run --rm tests pytest -m "not known_bug"   # CI's regression gate
 ```
 
 ## Conventions
@@ -29,6 +30,9 @@ docker compose run --rm tests pytest -m filters    # one feature, by marker
   case needs approval.
 - **Expected failures** check the correct behaviour. They are not marked
   `xfail` and must not be weakened. Each failure message names the defect.
+  Once the defect is in `docs/SEEDED_BUGS.md`, the failing case gets
+  `known_bug("BUG-NNN")`. CI runs those cases separately and fails if one
+  passes or fails without naming its ID (see the README's CI section).
 - **Test data:** constants live in `tests/test_data.py`, not in `conftest.py`.
 - **Console:** across all flows, the only console errors seen are the expected
   4xx responses and a harmless `/favicon.ico` 404.
@@ -129,7 +133,9 @@ checks look the same before a submit as after a blocked one.
 ### Expected failures
 **F-11** (max = 50) and **F-16** (min = max = 50) **fail against the current
 app** because of BUG-001. Their assertions describe the correct, inclusive
-behaviour. Each failure message points to `docs/SEEDED_BUGS.md`.
+behaviour. Each failure message points to `docs/SEEDED_BUGS.md`. Both cases
+(F-11 is the `at-boundary` param of `test_max_price_is_inclusive`) carry
+`known_bug("BUG-001")`.
 
 ### Decisions
 - The unknown-category fallback was checked in the browser before its test
@@ -140,13 +146,14 @@ One table for the whole suite. Update rows in place when a feature adds to a fil
 
 | File | Contains |
 |---|---|
-| `tests/test_data.py` | Credentials (`STANDARD_USER`, `LOCKED_USER`, …) and catalog facts used by the specs |
-| `tests/conftest.py` | Fixtures: `base_url`, `login_page`, `items_page` (imports `STANDARD_USER` from `test_data`) |
+| `tests/test_data.py` | Credentials (`STANDARD_USER`, `LOCKED_USER`, …), catalog facts used by the specs, bug IDs and messages (`BUG_001_ID`, `BUG_001`) |
+| `tests/conftest.py` | Fixtures: `base_url`, `login_page`, `items_page` (imports `STANDARD_USER` from `test_data`). Hook that records each `known_bug` ID in the JUnit report |
 | `tests/pages/base_page.py` | `BasePage`: `path`, `open()`, `url_pattern()` (derived from each page's `path`, for `to_have_url` checks) |
 | `tests/pages/login_page.py` | Login form locators, `login()`, `login_and_capture_response()` (wraps `page.expect_response`; no assertions) |
 | `tests/pages/items_page.py` | Filter form and results locators (incl. `account_nav`, `filter_form`), `filter()`, `open_with_filters()`, `is_submit_blocked_by_browser()`, `result_row()`, `result_names()`, `result_prices()`, `result_categories()`, `logout()` |
 | `tests/e2e/test_smoke.py` | Smoke checks (marker `smoke`) |
 | `tests/e2e/test_login.py` | L-01..L-09 |
 | `tests/e2e/test_item_filters.py` | F-01..F-17 |
-| `tests/pytest.ini` | Markers: `smoke`, `login`, `filters` |
+| `tests/pytest.ini` | Markers: `smoke`, `login`, `filters`, `known_bug(bug_id)`; `--strict-markers` |
+| `.github/scripts/verify_known_bugs.py` | CI check: every `known_bug` test failed with its bug ID in the message |
 | `.gitignore` | Ignores `.playwright-mcp/` (MCP snapshot/log output) |

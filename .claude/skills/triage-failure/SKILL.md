@@ -8,11 +8,12 @@ description: Run the pytest-playwright suite in Docker and classify each failing
 ## Rules
 - Never weaken, remove, skip or xfail an assertion, and never change an expected value, to make a test pass. Change an expectation only when a documented source (`docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, or the user) shows the test expected the wrong thing, and cite that source.
 - Never edit `app/`. App defects are reported, not fixed.
+- Tests marked `known_bug("BUG-NNN")` are already classified as known seeded bugs. Triage one only if it **passes** (the bug may be fixed: propose removing the marker and updating `docs/SEEDED_BUGS.md`) or fails with a message that doesn't name its ID (a test or environment problem hiding behind the marker).
 - Propose fixes. Apply them only after the user approves.
 
 ## Steps
 1. **Check the environment:** in `docker compose ps`, `web` must be `healthy`. If it isn't, run `docker compose up -d --build web` and read `docker compose logs web`.
-2. **Run** the whole suite with `docker compose run --rm tests`, or only the failing tests with `docker compose run --rm tests pytest -k "<expr>"`.
+2. **Run** the whole suite with `docker compose run --rm tests`, or only the failing tests with `docker compose run --rm tests pytest -k "<expr>"`. CI splits it in two: the gate (`-m "not known_bug"`) and the known-bug check (`-m known_bug` plus `.github/scripts/verify_known_bugs.py`).
 3. **Collect evidence for each failure:**
    - The assertion message, the expected and actual values, and the Playwright call log (which locator, and how often it matched).
    - The files in `tests/test-results/<test-name>/`: `trace.zip` (the user can open it with `playwright show-trace`) and the failure screenshot.

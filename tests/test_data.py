@@ -26,4 +26,5 @@ ITEMS_BELOW_BOUNDARY = 11  # priced under $50.00
 ITEMS_ABOVE_BOUNDARY = 8  # priced over $50.00
 PRICE_STEP = 0.01  # smallest price change the inputs allow (step="0.01")
 
-BUG_001 = "BUG-001 (docs/SEEDED_BUGS.md): price bounds must be inclusive"
+BUG_001_ID = "BUG-001"
+BUG_001 = f"{BUG_001_ID} (docs/SEEDED_BUGS.md): price bounds must be inclusive"

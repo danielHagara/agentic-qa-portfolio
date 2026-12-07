@@ -39,6 +39,7 @@ The searches below find candidates. Read each match in context, because a match 
 
 ## 5. Assertion integrity and test data
 - `grep -nE 'xfail|pytest\.skip|mark\.skip|assert True|except .*:\s*pass|# *expect\(' tests/`.
+- Every `known_bug("BUG-NNN")` marker (`grep -n 'known_bug' tests/`): the ID has an entry in `docs/SEEDED_BUGS.md`, the marker is on the failing case only (not a whole parametrized test whose other cases pass), and each `expect` in the test passes a message that names the ID.
 - Literal numbers, prices, counts and repeated UI strings in specs that belong in `tests/test_data.py` or a named constant.
 
 ## Report

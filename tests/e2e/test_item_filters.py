@@ -3,6 +3,10 @@
 F-11 and F-16 fail against the current app because of the seeded defect
 BUG-001 (docs/SEEDED_BUGS.md). Their assertions describe the correct,
 inclusive behaviour. Do not weaken them or mark them xfail.
+
+They carry `known_bug("BUG-001")`. That marker only selects them: CI runs them
+in a separate step and requires each one to fail with a message naming
+BUG-001 (.github/scripts/verify_known_bugs.py). The assertions are unchanged.
 """
 
 import pytest
@@ -15,6 +19,7 @@ from test_data import (
     BOUNDARY_ITEM,
     BOUNDARY_PRICE,
     BUG_001,
+    BUG_001_ID,
     ITEMS_ABOVE_BOUNDARY,
     ITEMS_BELOW_BOUNDARY,
     PRICE_STEP,
@@ -141,7 +146,13 @@ def test_unknown_category_falls_back_to_all(items_page: ItemsPage) -> None:  # F
     ("max_price", "expected_count", "boundary_item_listed"),
     [
         pytest.param(BELOW_BOUNDARY, ITEMS_BELOW_BOUNDARY, False, id="just-below"),
-        pytest.param(AT_BOUNDARY, ITEMS_BELOW_BOUNDARY + 1, True, id="at-boundary"),
+        pytest.param(
+            AT_BOUNDARY,
+            ITEMS_BELOW_BOUNDARY + 1,
+            True,
+            id="at-boundary",
+            marks=pytest.mark.known_bug(BUG_001_ID),
+        ),
         pytest.param(ABOVE_BOUNDARY, ITEMS_BELOW_BOUNDARY + 1, True, id="just-above"),
     ],
 )
@@ -177,6 +188,7 @@ def test_min_price_is_inclusive(
     assert all(price >= float(min_price) for price in items_page.result_prices())
 
 
+@pytest.mark.known_bug(BUG_001_ID)
 def test_equal_min_and_max_returns_item_at_that_price(items_page: ItemsPage) -> None:  # F-16
     items_page.filter(min_price=AT_BOUNDARY, max_price=AT_BOUNDARY)
 
