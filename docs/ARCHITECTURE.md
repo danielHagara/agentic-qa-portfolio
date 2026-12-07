@@ -32,6 +32,7 @@ agentic-qa-portfolio/
 │   └── SEEDED_BUGS.md        # answer key for the intentional defect(s)
 ├── app/                      # app under test (FastAPI)
 │   ├── Dockerfile
+│   ├── requirements.txt
 │   ├── main.py               # app factory, session middleware, /health, /
 │   ├── auth.py               # GET/POST /login, POST /logout, demo users
 │   ├── items.py              # GET /items, filter logic (BUG-001 lives here)
@@ -41,6 +42,7 @@ agentic-qa-portfolio/
 │   └── static/style.css
 └── tests/                    # test runner (Playwright Python)
     ├── Dockerfile            # official Playwright image, version-pinned
+    ├── requirements.txt      # playwright== must match the image tag
     ├── pytest.ini            # markers, tracing/screenshot on failure, --strict-markers
     ├── conftest.py           # base_url from $BASE_URL, auth fixtures, known_bug hook
     ├── test_data.py          # credentials, catalog facts, bug IDs
@@ -122,8 +124,11 @@ table is written to the run page.
 The skills share the repo's documents as their contract: `explore-and-plan`
 writes `docs/TEST_PLAN.md`, `write-pom-tests` implements only approved case IDs
 from it, `qa-review` audits against the rules above, and `triage-failure` checks
-failures against `docs/SEEDED_BUGS.md`. Only `triage-failure` may open that
-file; `explore-and-plan` must find defects without the answer key.
+failures against `docs/SEEDED_BUGS.md`. `explore-and-plan` is the only skill
+barred from that file, so it has to find defects without the answer key. The
+others read it to classify failures (`triage-failure`), to decide whether a
+case gets a `known_bug` marker (`write-pom-tests`), and to check that every
+marker has an entry (`qa-review`).
 
 ## Conventions
 - Page objects hold locators and actions. Assertions (`expect`) live only in specs.

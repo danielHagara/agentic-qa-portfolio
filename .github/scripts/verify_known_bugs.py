@@ -9,7 +9,8 @@ writes each test's bug ID into it as a `known_bug` property. A test is
 result fails this check:
 
 - passed: the bug looks fixed. Remove the marker and update docs/SEEDED_BUGS.md.
-- failed without the ID, errored or skipped: the test broke for another
+- failed without the ID in its failure message, errored (even alongside a
+  failure) or skipped: the test broke for another
   reason (timeout, login, setup), so it no longer proves anything.
 
 With --gate, the regression gate's counts are added to the summary.
@@ -58,21 +59,26 @@ def classify(case: ET.Element) -> Result:
     if not bug_ids:
         return Result(name, [], "no marker", "selected by -m known_bug but no bug ID was recorded")
 
-    failure = case.find("failure")
-    if failure is not None:
-        text = f"{failure.get('message', '')}\n{failure.text or ''}"
-        missing = [bug for bug in bug_ids if bug not in text]
-        if missing:
-            return Result(
-                name, bug_ids, "wrong reason",
-                f"failed, but the failure does not name {', '.join(missing)}: "
-                f"{first_line(failure.get('message'))}",
-            )
-        return Result(name, bug_ids, "caught", first_line(failure.get("message")))
-
+    # Checked before <failure>: pytest writes both when the test fails and its
+    # setup or teardown also errors, and the error must not hide behind a catch.
     error = case.find("error")
     if error is not None:
         return Result(name, bug_ids, "error", first_line(error.get("message")))
+
+    failure = case.find("failure")
+    if failure is not None:
+        # Only the message (the exception text), never failure.text: that is the
+        # traceback, which quotes the test's source, so a literal "BUG-001" in a
+        # decorator or comment would make any failure look like the right one.
+        message = failure.get("message", "")
+        missing = [bug for bug in bug_ids if bug not in message]
+        if missing:
+            return Result(
+                name, bug_ids, "wrong reason",
+                f"failed, but the failure message does not name {', '.join(missing)}: "
+                f"{first_line(message)}",
+            )
+        return Result(name, bug_ids, "caught", first_line(message))
 
     skipped = case.find("skipped")
     if skipped is not None:

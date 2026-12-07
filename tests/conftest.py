@@ -30,6 +30,9 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Copy each known_bug ID into the JUnit report so CI can check the failure reason."""
     for item in items:
         for mark in item.iter_markers("known_bug"):
-            if len(mark.args) != 1 or mark.kwargs:
-                raise pytest.UsageError(f"{item.nodeid}: use known_bug('BUG-NNN') with one ID")
-            item.user_properties.append(("known_bug", mark.args[0]))
+            ids = [*mark.args, *([mark.kwargs["bug_id"]] if "bug_id" in mark.kwargs else [])]
+            if len(ids) != 1 or set(mark.kwargs) - {"bug_id"}:
+                raise pytest.UsageError(
+                    f"{item.nodeid}: use known_bug('BUG-NNN') or known_bug(bug_id='BUG-NNN')"
+                )
+            item.user_properties.append(("known_bug", ids[0]))
